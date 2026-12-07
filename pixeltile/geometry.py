@@ -137,7 +137,6 @@ def _wall_mount_rim_boxes(
     rim_width_mm: float = RIM_WIDTH_MM,
     shared_edges: tuple[bool, bool, bool, bool] = (False, False, False, False),
     is_top_row: bool = False,
-    is_bottom_row: bool = False,
     has_keyhole: bool = False,
 ) -> list[Box]:
     """Build a 12 mm perimeter back rim up to 7.7 mm with optional keyholes and seam pockets."""
@@ -193,7 +192,6 @@ def tile_parts(
     shared_edges: tuple[bool, bool, bool, bool] = (False, False, False, False),
     wall_mount: bool = False,
     is_top_row: bool = False,
-    is_bottom_row: bool = False,
     has_keyhole: bool = False,
 ) -> list[Part]:
     """Slot 1 = backing; slots 2.. = this tile's colors (per slot_map or most used first).
@@ -211,7 +209,6 @@ def tile_parts(
                 rows, cols, pixel_mm, color_depth + backing_mm,
                 shared_edges=shared_edges,
                 is_top_row=is_top_row,
-                is_bottom_row=is_bottom_row,
                 has_keyhole=has_keyhole,
             )
         )

@@ -74,6 +74,8 @@ class Settings:
             raise ValueError("auto colors must be 0 (use the whole palette) or more")
         if self.contrast < 0 or self.saturation < 0:
             raise ValueError("contrast and saturation must be 0 or more")
+        if self.wall_mount and self.color_depth_mm + self.backing_mm > 7.0:
+            raise ValueError("color_depth_mm + backing_mm must be <= 7.0 mm when wall_mount is enabled")
 
 
 @dataclass
@@ -296,7 +298,6 @@ def run(src, s: Settings, allow_palette_file: bool = True, build_files: bool = T
             shared_edges=shared_edges,
             wall_mount=wall,
             is_top_row=(t.row == 0),
-            is_bottom_row=(t.row == ty - 1),
             has_keyhole=(wall and t.row == 0 and t.col in keyhole_cols),
         )
         swaps = 0

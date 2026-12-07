@@ -260,3 +260,64 @@ def test_desktop_start_server_ephemeral_port():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_settings_validation_extended():
+    with pytest.raises(ValueError):
+        Settings(color_depth_mm=0).validate()
+    with pytest.raises(ValueError):
+        Settings(auto_colors=-1).validate()
+    with pytest.raises(ValueError):
+        Settings(wall_mount=True, color_depth_mm=5.0, backing_mm=3.0).validate()
+
+
+def test_cli_main_writes_outputs_and_handles_missing_image(tmp_path):
+    from pixeltile.cli import main
+
+    assert main([]) == 2
+    img_path = tmp_path / "in.png"
+    img_path.write_bytes(sample_png(30, 20))
+    out_dir = tmp_path / "out"
+    rc = main([str(img_path), "--width", "60", "--pixel", "2", "--out", str(out_dir)])
+    assert rc == 0
+    assert (out_dir / "tiles" / "A1.3mf").is_file()
+    assert (out_dir / "swatch.3mf").is_file()
+    assert (out_dir / "README.txt").is_file()
+
+
+def test_webapp_http_endpoints():
+    import urllib.error
+    import urllib.request
+    from pixeltile.desktop import start_server
+
+    srv, port = start_server()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        pal = json.loads(urllib.request.urlopen(f"{base}/api/palette", timeout=5).read())
+        assert len(pal) == 51
+        wave = urllib.request.urlopen(f"{base}/api/sample?name=wave", timeout=5).read()
+        assert wave[:8] == b"\x89PNG\r\n\x1a\n"
+
+        req = urllib.request.Request(f"{base}/api/inspect?width_mm=200&wall_mount=1", data=wave, method="POST")
+        insp = json.loads(urllib.request.urlopen(req, timeout=10).read())
+        assert insp["grid"] == [1, 1] and insp["has_swatch"] is True
+
+        req_file = urllib.request.Request(
+            f"{base}/api/file?width_mm=200&wall_mount=1&file=A1.3mf", data=wave, method="POST"
+        )
+        tile_bytes = urllib.request.urlopen(req_file, timeout=10).read()
+        _assert_manifold_3mf(tile_bytes)
+
+        req_zip = urllib.request.Request(f"{base}/api/export?width_mm=200&wall_mount=1", data=wave, method="POST")
+        zip_bytes = urllib.request.urlopen(req_zip, timeout=10).read()
+        with zipfile.ZipFile(io.BytesIO(zip_bytes)) as z:
+            assert "tiles/A1.3mf" in z.namelist() and z.testzip() is None
+
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(urllib.request.Request(
+                f"{base}/api/file?width_mm=200&file=nope.3mf", data=wave, method="POST"
+            ), timeout=5)
+        assert exc.value.code == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()
