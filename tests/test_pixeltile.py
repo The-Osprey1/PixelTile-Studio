@@ -300,7 +300,7 @@ def test_webapp_http_endpoints():
 
         req = urllib.request.Request(f"{base}/api/inspect?width_mm=200&wall_mount=1", data=wave, method="POST")
         insp = json.loads(urllib.request.urlopen(req, timeout=10).read())
-        assert insp["grid"] == [1, 1] and insp["has_swatch"] is True
+        assert insp["grid"] == [1, 1] and insp["swatches"]
 
         req_file = urllib.request.Request(
             f"{base}/api/file?width_mm=200&wall_mount=1&file=A1.3mf", data=wave, method="POST"
